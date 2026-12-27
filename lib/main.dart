@@ -415,7 +415,7 @@ class _DocumentsHomeState extends State<DocumentsHome> {
                 child: FilledButton.tonalIcon(
                   onPressed: _createBackup,
                   icon: const Icon(Icons.backup_outlined),
-                  label: const Text('نسخ احتياطي للملفات'),
+                  label: const Text('نسخ احتياطي'),
                 ),
               ),
               const SizedBox(width: 8),
@@ -423,7 +423,7 @@ class _DocumentsHomeState extends State<DocumentsHome> {
                 child: OutlinedButton.icon(
                   onPressed: _restoreBackup,
                   icon: const Icon(Icons.restore),
-                  label: const Text('استعادة الملفات'),
+                  label: const Text('استعادة'),
                 ),
               ),
             ],
