@@ -1,9 +1,12 @@
 package com.example.mustanadati
 
 import android.app.Activity
+import android.content.ClipData
+import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.pdf.PdfRenderer
+import android.net.Uri
 import android.os.Bundle
 import android.view.Gravity
 import android.view.View
@@ -22,6 +25,7 @@ class PdfViewerActivity : Activity() {
     private lateinit var pageLabel: TextView
     private lateinit var previousButton: Button
     private lateinit var nextButton: Button
+    private lateinit var pdfUri: Uri
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -36,6 +40,12 @@ class PdfViewerActivity : Activity() {
             val file = File(File(filesDir, "documents"), name).canonicalFile
             val directory = File(filesDir, "documents").canonicalFile
             require(file.parentFile == directory && file.isFile) { "ملف PDF غير موجود." }
+            pdfUri = Uri.Builder()
+                .scheme("content")
+                .authority("$packageName.files")
+                .appendPath("pdf")
+                .appendPath(file.name)
+                .build()
             renderer = PdfRenderer(android.os.ParcelFileDescriptor.open(
                 file,
                 android.os.ParcelFileDescriptor.MODE_READ_ONLY
@@ -54,13 +64,26 @@ class PdfViewerActivity : Activity() {
             setBackgroundColor(Color.rgb(245, 247, 250))
             layoutDirection = View.LAYOUT_DIRECTION_RTL
         }
-        val header = TextView(this).apply {
+        val header = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
+            setPadding(dp(12), dp(6), dp(12), dp(6))
+        }
+        header.addView(TextView(this).apply {
             text = title
             textSize = 18f
             setTextColor(Color.rgb(18, 48, 71))
-            gravity = Gravity.CENTER
-            setPadding(dp(16), dp(14), dp(16), dp(14))
-        }
+            gravity = Gravity.CENTER_VERTICAL
+            maxLines = 1
+            ellipsize = android.text.TextUtils.TruncateAt.END
+        }, LinearLayout.LayoutParams(0, dp(52), 1f))
+        header.addView(Button(this).apply {
+            text = "مشاركة"
+            isAllCaps = false
+            setCompoundDrawablesWithIntrinsicBounds(android.R.drawable.ic_menu_share, 0, 0, 0)
+            setOnClickListener { sharePdf() }
+        })
         root.addView(header)
 
         image = ImageView(this).apply {
@@ -137,6 +160,16 @@ class PdfViewerActivity : Activity() {
         } finally {
             page.close()
         }
+    }
+
+    private fun sharePdf() {
+        val shareIntent = Intent(Intent.ACTION_SEND).apply {
+            type = "application/pdf"
+            putExtra(Intent.EXTRA_STREAM, pdfUri)
+            clipData = ClipData.newUri(contentResolver, "مستند PDF", pdfUri)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        startActivity(Intent.createChooser(shareIntent, "مشاركة المستند"))
     }
 
     override fun onDestroy() {

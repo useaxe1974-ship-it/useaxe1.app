@@ -525,26 +525,33 @@ class _DocumentsHomeState extends State<DocumentsHome> {
             const SizedBox(height: 4),
             Text(hasPdf ? 'مرفق: ${record['pdfLabel'] ?? 'ملف PDF'}' : 'لم يتم رفع ملف PDF'),
             const SizedBox(height: 10),
-            Wrap(
-              spacing: 8,
-              runSpacing: 6,
+            Row(
               children: [
-                OutlinedButton(
-                  onPressed: () => _editRecord(record),
-                  child: const Text('تعديل البيانات'),
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: () => _editRecord(record),
+                    child: const Text('تعديل'),
+                  ),
                 ),
-                FilledButton.tonalIcon(
-                  onPressed: () => _openPdf(record),
-                  icon: const Icon(Icons.picture_as_pdf, size: 18),
-                  label: const Text('عرض'),
-                ),
-                OutlinedButton.icon(
-                  onPressed: () => _deleteRecord(record),
-                  icon: const Icon(Icons.delete_outline, size: 18),
-                  label: const Text('حذف السجل'),
-                  style: OutlinedButton.styleFrom(foregroundColor: Colors.red.shade700),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: () => _deleteRecord(record),
+                    icon: const Icon(Icons.delete_outline, size: 18),
+                    label: const Text('حذف'),
+                    style: OutlinedButton.styleFrom(foregroundColor: Colors.red.shade700),
+                  ),
                 ),
               ],
+            ),
+            const SizedBox(height: 4),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton.tonalIcon(
+                onPressed: () => _openPdf(record),
+                icon: const Icon(Icons.picture_as_pdf, size: 18),
+                label: const Text('عرض المستند'),
+              ),
             ),
           ],
         ),
