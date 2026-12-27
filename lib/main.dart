@@ -159,6 +159,15 @@ class _DocumentsHomeState extends State<DocumentsHome> {
     return DateTime(year, month, day);
   }
 
+  int? _daysUntilExpiry(String value) {
+    final expiry = _parseDate(value);
+    if (expiry == null) return null;
+    final now = DateTime.now();
+    final today = DateTime.utc(now.year, now.month, now.day);
+    final expiryDate = DateTime.utc(expiry.year, expiry.month, expiry.day);
+    return expiryDate.difference(today).inDays;
+  }
+
   Future<void> _pickPdf() async {
     try {
       final picked = await _channel.invokeMapMethod<String, dynamic>('pickPdf');
@@ -433,6 +442,7 @@ class _DocumentsHomeState extends State<DocumentsHome> {
 
   Widget _recordCard(Map<String, dynamic> record) {
     final hasPdf = record['pdfName'] != null;
+    final daysLeft = _daysUntilExpiry(record['expiry'] as String);
     return Card(
       color: Colors.white,
       elevation: 0,
@@ -448,6 +458,20 @@ class _DocumentsHomeState extends State<DocumentsHome> {
             Text(record['name'] as String, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 17)),
             const SizedBox(height: 5),
             Text('تاريخ الانتهاء: ${record['expiry']}'),
+            if (daysLeft != null) ...[
+              const SizedBox(height: 3),
+              Text(
+                daysLeft > 0
+                    ? 'متبقي للتجديد: $daysLeft يوم'
+                    : daysLeft == 0
+                        ? 'موعد التجديد اليوم'
+                        : 'انتهى منذ ${daysLeft.abs()} يوم',
+                style: TextStyle(
+                  color: daysLeft <= 7 ? Colors.red.shade700 : Colors.blueGrey.shade700,
+                  fontWeight: daysLeft <= 7 ? FontWeight.w600 : FontWeight.normal,
+                ),
+              ),
+            ],
             const SizedBox(height: 4),
             Text(hasPdf ? 'مرفق: ${record['pdfLabel'] ?? 'ملف PDF'}' : 'لم يتم رفع ملف PDF'),
             const SizedBox(height: 10),
