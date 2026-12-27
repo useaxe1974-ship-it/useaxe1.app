@@ -362,19 +362,22 @@ class _DocumentsHomeState extends State<DocumentsHome> {
             style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: Colors.blueGrey),
           ),
           const SizedBox(height: 16),
-          Wrap(
-            spacing: 10,
-            runSpacing: 10,
+          Row(
             children: [
-              FilledButton.tonalIcon(
-                onPressed: _createBackup,
-                icon: const Icon(Icons.backup_outlined),
-                label: const Text('نسخ احتياطي للملفات'),
+              Expanded(
+                child: FilledButton.tonalIcon(
+                  onPressed: _createBackup,
+                  icon: const Icon(Icons.backup_outlined),
+                  label: const Text('نسخ احتياطي للملفات'),
+                ),
               ),
-              OutlinedButton.icon(
-                onPressed: _restoreBackup,
-                icon: const Icon(Icons.restore),
-                label: const Text('استعادة الملفات'),
+              const SizedBox(width: 8),
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: _restoreBackup,
+                  icon: const Icon(Icons.restore),
+                  label: const Text('استعادة الملفات'),
+                ),
               ),
             ],
           ),
