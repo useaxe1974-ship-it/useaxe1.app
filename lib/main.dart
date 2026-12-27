@@ -404,11 +404,7 @@ class _DocumentsHomeState extends State<DocumentsHome> {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
         children: [
-          Text(
-            'احفظ مستنداتك المهمة وتابع تواريخ انتهائها',
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: Colors.blueGrey),
-          ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 8),
           Row(
             children: [
               Expanded(
