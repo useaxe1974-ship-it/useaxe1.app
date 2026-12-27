@@ -50,7 +50,10 @@ class MainActivity : FlutterActivity() {
                     "createBackup" -> launchPicker(result, REQUEST_BACKUP, "application/zip", true)
                     "restoreBackup" -> launchPicker(result, REQUEST_RESTORE, "application/zip", false)
                     "openPdf" -> {
-                        openPdf(call.argument<String>("pdfName"))
+                        openPdf(
+                            call.argument<String>("pdfName"),
+                            call.argument<String>("title")
+                        )
                         result.success(null)
                     }
                     else -> result.notImplemented()
@@ -120,23 +123,15 @@ class MainActivity : FlutterActivity() {
         return mapOf("pdfName" to name, "displayName" to displayName(uri))
     }
 
-    private fun openPdf(name: String?) {
+    private fun openPdf(name: String?, title: String?) {
         val safeName = name ?: error("اسم ملف PDF غير موجود.")
         require(safeName.matches(Regex("[a-f0-9-]+\\.pdf"))) { "اسم ملف PDF غير صالح." }
         val file = File(documentsDirectory(), safeName)
         require(file.isFile) { "ملف PDF غير موجود." }
-        val uri = Uri.Builder()
-            .scheme("content")
-            .authority("$packageName.files")
-            .appendPath("pdf")
-            .appendPath(file.name)
-            .build()
-        val intent = Intent(Intent.ACTION_VIEW).apply {
-            setDataAndType(uri, "application/pdf")
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        }
-        check(intent.resolveActivity(packageManager) != null) { "لا يوجد تطبيق لعرض ملفات PDF." }
-        startActivity(intent)
+        startActivity(Intent(this, PdfViewerActivity::class.java).apply {
+            putExtra(PdfViewerActivity.EXTRA_PDF_NAME, file.name)
+            putExtra(PdfViewerActivity.EXTRA_TITLE, title)
+        })
     }
 
     private fun writeBackup(uri: Uri) {

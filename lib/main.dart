@@ -159,25 +159,11 @@ class _DocumentsHomeState extends State<DocumentsHome> {
     return DateTime(year, month, day);
   }
 
-  Future<void> _pickPdf({String? recordId}) async {
+  Future<void> _pickPdf() async {
     try {
       final picked = await _channel.invokeMapMethod<String, dynamic>('pickPdf');
       if (picked == null || !mounted) return;
-      if (recordId == null) {
-        setState(() => _pendingPdf = Map<String, dynamic>.from(picked));
-      } else {
-        final index = _records.indexWhere((item) => item['id'] == recordId);
-        if (index < 0) return;
-        setState(() {
-          _records[index] = {
-            ..._records[index],
-            'pdfName': picked['pdfName'],
-            'pdfLabel': picked['displayName'] ?? 'ملف PDF',
-          };
-        });
-        await _persistRecords();
-        _showMessage('تم رفع ملف PDF.');
-      }
+      setState(() => _pendingPdf = Map<String, dynamic>.from(picked));
     } on PlatformException catch (error) {
       _showMessage(error.message ?? 'تعذر اختيار الملف.');
     }
@@ -243,7 +229,10 @@ class _DocumentsHomeState extends State<DocumentsHome> {
       return;
     }
     try {
-      await _channel.invokeMethod<void>('openPdf', {'pdfName': name});
+      await _channel.invokeMethod<void>('openPdf', {
+        'pdfName': name,
+        'title': record['name'] as String?,
+      });
     } on PlatformException catch (error) {
       _showMessage(error.message ?? 'تعذر فتح ملف PDF.');
     }
@@ -469,11 +458,6 @@ class _DocumentsHomeState extends State<DocumentsHome> {
                 OutlinedButton(
                   onPressed: () => _editRecord(record),
                   child: const Text('تعديل البيانات'),
-                ),
-                OutlinedButton.icon(
-                  onPressed: () => _pickPdf(recordId: record['id'] as String),
-                  icon: const Icon(Icons.upload_file, size: 18),
-                  label: const Text('رفع PDF'),
                 ),
                 FilledButton.tonalIcon(
                   onPressed: () => _openPdf(record),
