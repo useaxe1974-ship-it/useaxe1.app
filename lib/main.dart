@@ -224,6 +224,53 @@ class _DocumentsHomeState extends State<DocumentsHome> {
     });
   }
 
+  Future<void> _deleteRecord(Map<String, dynamic> record) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('حذف السجل'),
+        content: Text('هل تريد حذف "${record['name']}"؟'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('إلغاء'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('حذف', style: TextStyle(color: Colors.red)),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
+    final index = _records.indexWhere((item) => item['id'] == record['id']);
+    if (index < 0) return;
+    setState(() {
+      _records.removeAt(index);
+      if (_editingId == record['id']) _clearForm();
+    });
+    try {
+      await _persistRecords();
+    } on PlatformException catch (error) {
+      if (!mounted) return;
+      setState(() => _records.insert(index, record));
+      _showMessage(error.message ?? 'تعذر حذف السجل.');
+      return;
+    }
+
+    final pdfName = record['pdfName'] as String?;
+    if (pdfName != null) {
+      try {
+        await _channel.invokeMethod<void>('deletePdf', {'pdfName': pdfName});
+      } on PlatformException {
+        _showMessage('تم حذف السجل، لكن تعذر حذف ملف PDF.');
+        return;
+      }
+    }
+    _showMessage('تم حذف السجل.');
+  }
+
   void _clearForm() {
     _editingId = null;
     _pendingPdf = null;
@@ -490,6 +537,12 @@ class _DocumentsHomeState extends State<DocumentsHome> {
                   onPressed: () => _openPdf(record),
                   icon: const Icon(Icons.picture_as_pdf, size: 18),
                   label: const Text('عرض'),
+                ),
+                OutlinedButton.icon(
+                  onPressed: () => _deleteRecord(record),
+                  icon: const Icon(Icons.delete_outline, size: 18),
+                  label: const Text('حذف السجل'),
+                  style: OutlinedButton.styleFrom(foregroundColor: Colors.red.shade700),
                 ),
               ],
             ),

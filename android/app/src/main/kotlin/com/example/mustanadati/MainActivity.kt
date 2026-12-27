@@ -56,6 +56,10 @@ class MainActivity : FlutterActivity() {
                         )
                         result.success(null)
                     }
+                    "deletePdf" -> {
+                        deletePdf(call.argument<String>("pdfName"))
+                        result.success(null)
+                    }
                     else -> result.notImplemented()
                 }
             } catch (error: Exception) {
@@ -132,6 +136,13 @@ class MainActivity : FlutterActivity() {
             putExtra(PdfViewerActivity.EXTRA_PDF_NAME, file.name)
             putExtra(PdfViewerActivity.EXTRA_TITLE, title)
         })
+    }
+
+    private fun deletePdf(name: String?) {
+        val safeName = name ?: error("اسم ملف PDF غير موجود.")
+        require(safeName.matches(Regex("[a-f0-9-]+\\.pdf"))) { "اسم ملف PDF غير صالح." }
+        val file = File(documentsDirectory(), safeName)
+        if (file.exists()) check(file.delete()) { "تعذر حذف ملف PDF." }
     }
 
     private fun writeBackup(uri: Uri) {
