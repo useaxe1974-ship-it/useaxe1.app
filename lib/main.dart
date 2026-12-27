@@ -450,10 +450,28 @@ class _DocumentsHomeState extends State<DocumentsHome> {
             ),
           ),
           const SizedBox(height: 12),
-          OutlinedButton.icon(
-            onPressed: () => _pickPdf(),
-            icon: const Icon(Icons.upload_file),
-            label: Text(_pendingPdf?['displayName'] as String? ?? 'رفع مستند PDF'),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: _pickPdf,
+                  icon: const Icon(Icons.upload_file, size: 18),
+                  label: Text(
+                    _pendingPdf?['displayName'] as String? ?? 'رفع PDF',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: FilledButton.icon(
+                  onPressed: _saveDocument,
+                  icon: const Icon(Icons.save_outlined, size: 18),
+                  label: Text(_editingId == null ? 'حفظ' : 'تحديث'),
+                ),
+              ),
+            ],
           ),
           if (_editingId != null && _pendingPdf == null)
             Padding(
@@ -465,11 +483,6 @@ class _DocumentsHomeState extends State<DocumentsHome> {
                 style: Theme.of(context).textTheme.bodySmall,
               ),
             ),
-          const SizedBox(height: 12),
-          FilledButton(
-            onPressed: _saveDocument,
-            child: Text(_editingId == null ? 'حفظ المستند' : 'تحديث بيانات التسجيل'),
-          ),
           const SizedBox(height: 28),
           Text(
             'المستندات المسجلة',
