@@ -194,11 +194,11 @@ class _DocumentsHomeState extends State<DocumentsHome> {
   Future<void> _saveDocument() async {
     final name = _nameController.text.trim();
     final expiry = _dateController.text.trim();
-    if (name.isEmpty || expiry.isEmpty) {
-      _showMessage(name.isEmpty ? 'اكتب اسم المستند.' : 'اكتب تاريخ الانتهاء.');
+    if (name.isEmpty) {
+      _showMessage('اكتب اسم المستند.');
       return;
     }
-    if (_parseDate(expiry, _expiryCalendar) == null) {
+    if (expiry.isNotEmpty && _parseDate(expiry, _expiryCalendar) == null) {
       _showMessage('أدخل تاريخًا صحيحًا بصيغة يوم/شهر/سنة.');
       return;
     }
@@ -473,7 +473,7 @@ class _DocumentsHomeState extends State<DocumentsHome> {
             keyboardType: TextInputType.datetime,
             textInputAction: TextInputAction.next,
             decoration: const InputDecoration(
-              labelText: 'تاريخ الانتهاء',
+              labelText: 'تاريخ الانتهاء (اختياري)',
               hintText: 'يوم/شهر/سنة',
             ),
           ),
@@ -549,7 +549,8 @@ class _DocumentsHomeState extends State<DocumentsHome> {
           children: [
             Text(record['name'] as String, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 17)),
             const SizedBox(height: 5),
-            Text('تاريخ الانتهاء (${_calendarLabel(calendar)}): ${record['expiry']}'),
+            if ((record['expiry'] as String).isNotEmpty)
+              Text('تاريخ الانتهاء (${_calendarLabel(calendar)}): ${record['expiry']}'),
             if (daysLeft != null) ...[
               const SizedBox(height: 3),
               Text(

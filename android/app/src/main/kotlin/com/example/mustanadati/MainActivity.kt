@@ -316,7 +316,7 @@ class MainActivity : FlutterActivity() {
                 mapOf(
                     "id" to UUID.randomUUID().toString(),
                     "name" to item.getString("name"),
-                    "expiry" to item.getString("expiry"),
+                    "expiry" to item.optString("expiry"),
                     "expiryCalendar" to item.optString("expiryCalendar", "gregorian"),
                     "pdfName" to newPdfName,
                     "pdfLabel" to item.optString("pdfLabel", "ملف PDF")
@@ -351,7 +351,7 @@ class MainActivity : FlutterActivity() {
             mapOf(
                 "id" to item.getString("id"),
                 "name" to item.getString("name"),
-                "expiry" to item.getString("expiry"),
+                "expiry" to item.optString("expiry"),
                 "expiryCalendar" to item.optString("expiryCalendar", "gregorian"),
                 "pdfName" to item.optString("pdfName").takeUnless { it.isBlank() || it == "null" },
                 "pdfLabel" to item.optString("pdfLabel").takeUnless { it.isBlank() || it == "null" }
@@ -367,7 +367,7 @@ class MainActivity : FlutterActivity() {
                 JSONObject()
                     .put("id", record["id"]?.toString() ?: UUID.randomUUID().toString())
                     .put("name", record["name"]?.toString() ?: error("اسم المستند مطلوب."))
-                    .put("expiry", record["expiry"]?.toString() ?: error("تاريخ الانتهاء مطلوب."))
+                    .put("expiry", record["expiry"]?.toString() ?: "")
                     .put("expiryCalendar", record["expiryCalendar"]?.toString() ?: "gregorian")
                     .put("pdfName", record["pdfName"] ?: JSONObject.NULL)
                     .put("pdfLabel", record["pdfLabel"] ?: JSONObject.NULL)
@@ -412,7 +412,8 @@ class MainActivity : FlutterActivity() {
                 mapOf(
                     "id" to item.getString("id"),
                     "name" to item.getString("name"),
-                    "expiry" to item.getString("expiry"),
+                    "expiry" to item.optString("expiry"),
+                    "expiryCalendar" to item.optString("expiryCalendar", "gregorian"),
                     "pdfName" to item.optString("pdfName").takeUnless { it.isBlank() || it == "null" },
                     "pdfLabel" to item.optString("pdfLabel").takeUnless { it.isBlank() || it == "null" }
                 )
