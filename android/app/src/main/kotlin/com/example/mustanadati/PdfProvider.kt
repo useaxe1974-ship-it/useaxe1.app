@@ -50,7 +50,15 @@ class PdfProvider : ContentProvider() {
 
     private fun resolve(uri: Uri): File {
         val name = uri.lastPathSegment ?: throw IllegalArgumentException("Missing PDF name.")
-        require(name.matches(Regex("[a-f0-9-]+\\.pdf"))) { "Invalid PDF name." }
+        val cachePrefix = uri.pathSegments.contains("cache")
+        if (cachePrefix) {
+            require(name.matches(Regex("view_[a-f0-9-]+\\.pdf"))) { "Invalid cached PDF name." }
+            val directory = File(requireNotNull(context).cacheDir, "pdf-view").canonicalFile
+            val file = File(directory, name).canonicalFile
+            require(file.parentFile == directory && file.isFile) { "PDF not found." }
+            return file
+        }
+        require(name.matches(Regex("[a-f0-9-]+\\.[a-z0-9]{1,10}\\.enc"))) { "Invalid document name." }
         val directory = File(requireNotNull(context).filesDir, "documents").canonicalFile
         val file = File(directory, name).canonicalFile
         require(file.parentFile == directory && file.isFile) { "PDF not found." }

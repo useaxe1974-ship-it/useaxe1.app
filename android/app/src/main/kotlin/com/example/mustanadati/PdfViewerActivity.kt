@@ -36,14 +36,14 @@ class PdfViewerActivity : Activity() {
         try {
             val name = intent.getStringExtra(EXTRA_PDF_NAME)
                 ?: error("اسم ملف PDF غير موجود.")
-            require(name.matches(Regex("[a-f0-9-]+\\.pdf"))) { "اسم ملف PDF غير صالح." }
-            val file = File(File(filesDir, "documents"), name).canonicalFile
-            val directory = File(filesDir, "documents").canonicalFile
+            require(name.matches(Regex("view_[a-f0-9-]+\\.pdf"))) { "اسم ملف PDF غير صالح." }
+            val file = File(File(cacheDir, "pdf-view"), name).canonicalFile
+            val directory = File(cacheDir, "pdf-view").canonicalFile
             require(file.parentFile == directory && file.isFile) { "ملف PDF غير موجود." }
             pdfUri = Uri.Builder()
                 .scheme("content")
                 .authority("$packageName.files")
-                .appendPath("pdf")
+                .appendPath("cache")
                 .appendPath(file.name)
                 .build()
             renderer = PdfRenderer(android.os.ParcelFileDescriptor.open(

@@ -281,7 +281,7 @@ class _DocumentsHomeState extends State<DocumentsHome> {
   Future<void> _openPdf(Map<String, dynamic> record) async {
     final name = record['pdfName'] as String?;
     if (name == null) {
-      _showMessage('ارفع ملف PDF أولًا.');
+      _showMessage('ارفع ملفًا أولًا.');
       return;
     }
     try {
@@ -453,7 +453,7 @@ class _DocumentsHomeState extends State<DocumentsHome> {
                   onPressed: _pickPdf,
                   icon: const Icon(Icons.upload_file, size: 18),
                   label: Text(
-                    _pendingPdf?['displayName'] as String? ?? 'رفع PDF',
+                  _pendingPdf?['displayName'] as String? ?? 'رفع الملفات',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -474,8 +474,8 @@ class _DocumentsHomeState extends State<DocumentsHome> {
               padding: const EdgeInsets.only(top: 6),
               child: Text(
                 _records.firstWhere((item) => item['id'] == _editingId)['pdfName'] == null
-                    ? 'لم يتم رفع ملف PDF'
-                    : 'يوجد ملف PDF مرفق',
+                    ? 'لم يتم رفع ملف'
+                    : 'يوجد ملف مرفق',
                 style: Theme.of(context).textTheme.bodySmall,
               ),
             ),
@@ -532,7 +532,7 @@ class _DocumentsHomeState extends State<DocumentsHome> {
               ),
             ],
             const SizedBox(height: 4),
-            Text(hasPdf ? 'مرفق: ${record['pdfLabel'] ?? 'ملف PDF'}' : 'لم يتم رفع ملف PDF'),
+            Text(hasPdf ? 'مرفق: ${record['pdfLabel'] ?? 'ملف'}' : 'لم يتم رفع ملف'),
             const SizedBox(height: 10),
             Row(
               children: [
