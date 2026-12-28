@@ -292,7 +292,13 @@ class MainActivity : FlutterActivity() {
             val oldPdfName = item.optString("pdfName").takeUnless { it.isBlank() || it == "null" }
             val newPdfName = if (oldPdfName == null) null else {
                 val bytes = attachments[oldPdfName] ?: error("ملف مفقود من النسخة الاحتياطية.")
-                val extension = oldPdfName.substringAfterLast(".", "file").removeSuffix(".enc")
+                val extension = oldPdfName
+                    .removeSuffix(".enc")
+                    .substringAfterLast(".", "file")
+                    .lowercase()
+                    .replace(Regex("[^a-z0-9]"), "")
+                    .take(10)
+                    .ifBlank { "file" }
                 val newName = "${UUID.randomUUID()}.$extension.enc"
                 val encrypted = encryptBytes(bytes, requireNotNull(appKey), "DOCUMENT")
                 File(documentsDirectory(), newName).writeBytes(encrypted)
