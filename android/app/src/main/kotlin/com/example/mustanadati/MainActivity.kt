@@ -210,7 +210,7 @@ class MainActivity : FlutterActivity() {
                 putExtra(PdfViewerActivity.EXTRA_TITLE, title)
             })
         } else {
-            val extension = safeName.substringAfterLast(".", "bin").removeSuffix(".enc")
+            val extension = safeName.removeSuffix(".enc").substringAfterLast(".", "bin")
             val intent = Intent(Intent.ACTION_VIEW).apply {
                 setDataAndType(uri, mimeTypeForExtension(extension))
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)

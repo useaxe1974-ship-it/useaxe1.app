@@ -20,6 +20,7 @@ import java.io.File
 class PdfViewerActivity : Activity() {
     private var renderer: PdfRenderer? = null
     private var bitmap: Bitmap? = null
+    private var temporaryPdf: File? = null
     private var pageIndex = 0
     private lateinit var image: ImageView
     private lateinit var pageLabel: TextView
@@ -40,6 +41,7 @@ class PdfViewerActivity : Activity() {
             val file = File(File(cacheDir, "pdf-view"), name).canonicalFile
             val directory = File(cacheDir, "pdf-view").canonicalFile
             require(file.parentFile == directory && file.isFile) { "ملف PDF غير موجود." }
+            temporaryPdf = file
             pdfUri = Uri.Builder()
                 .scheme("content")
                 .authority("$packageName.files")
@@ -178,6 +180,8 @@ class PdfViewerActivity : Activity() {
         bitmap = null
         renderer?.close()
         renderer = null
+        temporaryPdf?.delete()
+        temporaryPdf = null
         super.onDestroy()
     }
 

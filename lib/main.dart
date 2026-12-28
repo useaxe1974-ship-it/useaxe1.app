@@ -83,12 +83,8 @@ class _DocumentsHomeState extends State<DocumentsHome> {
   Future<void> _initialize() async {
     try {
       final hasPassword = await _channel.invokeMethod<bool>('hasPassword') ?? false;
-      final loaded = await _channel.invokeListMethod<dynamic>('loadRecords') ?? [];
       if (!mounted) return;
       setState(() {
-        _records
-          ..clear()
-          ..addAll(loaded.map((item) => Map<String, dynamic>.from(item as Map)));
         _setupPassword = !hasPassword;
         _loading = false;
       });
@@ -123,7 +119,14 @@ class _DocumentsHomeState extends State<DocumentsHome> {
         _showMessage('كلمة السر غير صحيحة.');
         return;
       }
-      setState(() => _unlocked = true);
+      final loaded = await _channel.invokeListMethod<dynamic>('loadRecords') ?? [];
+      if (!mounted) return;
+      setState(() {
+        _unlocked = true;
+        _records
+          ..clear()
+          ..addAll(loaded.map((item) => Map<String, dynamic>.from(item as Map)));
+      });
     } on PlatformException catch (error) {
       _showMessage(error.message ?? 'تعذر التحقق من كلمة السر.');
     } finally {
