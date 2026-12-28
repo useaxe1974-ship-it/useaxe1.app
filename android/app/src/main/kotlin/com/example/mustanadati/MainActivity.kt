@@ -63,32 +63,6 @@ class MainActivity : FlutterActivity() {
                         }
                     }
 
-                    private fun promptPassword(title: String, onSuccess: (String) -> Unit) {
-                        val input = EditText(this).apply {
-                            hint = "كلمة المرور"
-                            inputType = android.text.InputType.TYPE_CLASS_TEXT or
-                                android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
-                        }
-                        val dialog = AlertDialog.Builder(this)
-                            .setTitle(title)
-                            .setMessage("أدخل كلمة المرور الخاصة بالتطبيق.")
-                            .setView(input)
-                            .setNegativeButton("إلغاء", null)
-                            .setPositiveButton("متابعة", null)
-                            .create()
-                        dialog.setOnShowListener {
-                            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
-                                val password = input.text.toString()
-                                if (password.isEmpty()) {
-                                    input.error = "اكتب كلمة المرور"
-                                    return@setOnClickListener
-                                }
-                                dialog.dismiss()
-                                onSuccess(password)
-                            }
-                        }
-                        dialog.show()
-                    }
                     "restoreBackup" -> promptPassword("كلمة المرور لفك النسخة الاحتياطية") { password ->
                         if (verifyPassword(password)) {
                             pendingPassword = password
@@ -114,6 +88,33 @@ class MainActivity : FlutterActivity() {
                 result.error("LOCAL_OPERATION_FAILED", error.message ?: "تعذر إكمال العملية.", null)
             }
         }
+    }
+
+    private fun promptPassword(title: String, onSuccess: (String) -> Unit) {
+        val input = EditText(this).apply {
+            hint = "كلمة المرور"
+            inputType = android.text.InputType.TYPE_CLASS_TEXT or
+                android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
+        }
+        val dialog = AlertDialog.Builder(this)
+            .setTitle(title)
+            .setMessage("أدخل كلمة المرور الخاصة بالتطبيق.")
+            .setView(input)
+            .setNegativeButton("إلغاء", null)
+            .setPositiveButton("متابعة", null)
+            .create()
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val password = input.text.toString()
+                if (password.isEmpty()) {
+                    input.error = "اكتب كلمة المرور"
+                    return@setOnClickListener
+                }
+                dialog.dismiss()
+                onSuccess(password)
+            }
+        }
+        dialog.show()
     }
 
     private fun launchPicker(
