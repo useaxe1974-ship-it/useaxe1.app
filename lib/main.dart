@@ -238,7 +238,10 @@ class _DocumentsHomeState extends State<DocumentsHome> {
       _editingId = record['id'] as String;
       _nameController.text = record['name'] as String;
       _dateController.text = record['expiry'] as String;
-      _expiryCalendar = record['expiryCalendar'] == 'hijri' ? 'hijri' : 'gregorian';
+      final savedCalendar = record['expiryCalendar'];
+      _expiryCalendar = savedCalendar == 'hijri' || savedCalendar == 'none'
+          ? savedCalendar as String
+          : 'gregorian';
       _pendingPdf = null;
     });
   }
@@ -462,14 +465,21 @@ class _DocumentsHomeState extends State<DocumentsHome> {
             items: const [
               DropdownMenuItem(value: 'gregorian', child: Text('ميلادي')),
               DropdownMenuItem(value: 'hijri', child: Text('هجري')),
+              DropdownMenuItem(value: 'none', child: Text('بدون تاريخ')),
             ],
             onChanged: (value) {
-              if (value != null) setState(() => _expiryCalendar = value);
+              if (value != null) {
+                setState(() {
+                  _expiryCalendar = value;
+                  if (value == 'none') _dateController.clear();
+                });
+              }
             },
           ),
           const SizedBox(height: 12),
           TextField(
             controller: _dateController,
+            enabled: _expiryCalendar != 'none',
             keyboardType: TextInputType.datetime,
             textInputAction: TextInputAction.next,
             decoration: const InputDecoration(
