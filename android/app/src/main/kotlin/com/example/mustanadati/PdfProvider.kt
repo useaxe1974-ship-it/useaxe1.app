@@ -12,7 +12,8 @@ import java.io.File
 class PdfProvider : ContentProvider() {
     override fun onCreate() = true
 
-    override fun getType(uri: Uri): String = "application/pdf"
+    override fun getType(uri: Uri): String =
+        mimeTypeForExtension(uri.lastPathSegment?.substringAfterLast('.', "") ?: "")
 
     override fun query(
         uri: Uri,
@@ -52,7 +53,9 @@ class PdfProvider : ContentProvider() {
         val name = uri.lastPathSegment ?: throw IllegalArgumentException("Missing PDF name.")
         val cachePrefix = uri.pathSegments.contains("cache")
         if (cachePrefix) {
-            require(name.matches(Regex("view_[a-f0-9-]+\\.pdf"))) { "Invalid cached PDF name." }
+            require(name.matches(Regex("view_[a-f0-9-]+\\.[a-z0-9]{1,10}"))) {
+                "Invalid cached document name."
+            }
             val directory = File(requireNotNull(context).cacheDir, "pdf-view").canonicalFile
             val file = File(directory, name).canonicalFile
             require(file.parentFile == directory && file.isFile) { "PDF not found." }
@@ -63,5 +66,15 @@ class PdfProvider : ContentProvider() {
         val file = File(directory, name).canonicalFile
         require(file.parentFile == directory && file.isFile) { "PDF not found." }
         return file
+    }
+
+    private fun mimeTypeForExtension(extension: String): String = when (extension.lowercase()) {
+        "pdf" -> "application/pdf"
+        "jpg", "jpeg" -> "image/jpeg"
+        "png" -> "image/png"
+        "gif" -> "image/gif"
+        "webp" -> "image/webp"
+        "bmp" -> "image/bmp"
+        else -> "application/octet-stream"
     }
 }

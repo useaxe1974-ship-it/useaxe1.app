@@ -193,9 +193,9 @@ class MainActivity : FlutterActivity() {
         require(file.isFile) { "الملف غير موجود." }
         val encrypted = file.readBytes()
         val plaintext = decryptBytes(encrypted, requireNotNull(appKey), "DOCUMENT")
-        val isPdf = safeName.substringBeforeLast(".enc").endsWith(".pdf", ignoreCase = true)
+        val extension = safeName.removeSuffix(".enc").substringAfterLast(".", "bin")
         val viewDir = File(cacheDir, "pdf-view").apply { if (!exists()) mkdirs() }
-        val tempName = "view_${UUID.randomUUID()}.pdf"
+        val tempName = "view_${UUID.randomUUID()}.$extension"
         val tempFile = File(viewDir, tempName)
         tempFile.writeBytes(plaintext)
         val uri = Uri.Builder()
@@ -204,19 +204,27 @@ class MainActivity : FlutterActivity() {
             .appendPath("cache")
             .appendPath(tempName)
             .build()
-        if (isPdf) {
-            startActivity(Intent(this, PdfViewerActivity::class.java).apply {
-                putExtra(PdfViewerActivity.EXTRA_PDF_NAME, tempName)
-                putExtra(PdfViewerActivity.EXTRA_TITLE, title)
-            })
-        } else {
-            val extension = safeName.removeSuffix(".enc").substringAfterLast(".", "bin")
-            val intent = Intent(Intent.ACTION_VIEW).apply {
-                setDataAndType(uri, mimeTypeForExtension(extension))
-                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        when {
+            extension.equals("pdf", ignoreCase = true) -> {
+                startActivity(Intent(this, PdfViewerActivity::class.java).apply {
+                    putExtra(PdfViewerActivity.EXTRA_PDF_NAME, tempName)
+                    putExtra(PdfViewerActivity.EXTRA_TITLE, title)
+                })
             }
-            check(intent.resolveActivity(packageManager) != null) { "لا يوجد تطبيق لفتح هذا النوع من الملفات." }
-            startActivity(intent)
+            extension.lowercase() in IMAGE_EXTENSIONS -> {
+                startActivity(Intent(this, ImageViewerActivity::class.java).apply {
+                    putExtra(ImageViewerActivity.EXTRA_IMAGE_NAME, tempName)
+                    putExtra(ImageViewerActivity.EXTRA_TITLE, title)
+                })
+            }
+            else -> {
+                val intent = Intent(Intent.ACTION_VIEW).apply {
+                    setDataAndType(uri, mimeTypeForExtension(extension))
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                }
+                check(intent.resolveActivity(packageManager) != null) { "لا يوجد تطبيق لفتح هذا النوع من الملفات." }
+                startActivity(intent)
+            }
         }
     }
 
@@ -309,6 +317,7 @@ class MainActivity : FlutterActivity() {
                     "id" to UUID.randomUUID().toString(),
                     "name" to item.getString("name"),
                     "expiry" to item.getString("expiry"),
+                    "expiryCalendar" to item.optString("expiryCalendar", "gregorian"),
                     "pdfName" to newPdfName,
                     "pdfLabel" to item.optString("pdfLabel", "ملف PDF")
                 )
@@ -343,6 +352,7 @@ class MainActivity : FlutterActivity() {
                 "id" to item.getString("id"),
                 "name" to item.getString("name"),
                 "expiry" to item.getString("expiry"),
+                "expiryCalendar" to item.optString("expiryCalendar", "gregorian"),
                 "pdfName" to item.optString("pdfName").takeUnless { it.isBlank() || it == "null" },
                 "pdfLabel" to item.optString("pdfLabel").takeUnless { it.isBlank() || it == "null" }
             )
@@ -358,6 +368,7 @@ class MainActivity : FlutterActivity() {
                     .put("id", record["id"]?.toString() ?: UUID.randomUUID().toString())
                     .put("name", record["name"]?.toString() ?: error("اسم المستند مطلوب."))
                     .put("expiry", record["expiry"]?.toString() ?: error("تاريخ الانتهاء مطلوب."))
+                    .put("expiryCalendar", record["expiryCalendar"]?.toString() ?: "gregorian")
                     .put("pdfName", record["pdfName"] ?: JSONObject.NULL)
                     .put("pdfLabel", record["pdfLabel"] ?: JSONObject.NULL)
             )
@@ -594,6 +605,7 @@ class MainActivity : FlutterActivity() {
         private const val GCM_TAG_BITS = 128
         private const val GCM_TAG_BYTES = 16
         private const val BACKUP_AAD = "MUSTANADATI_BACKUP_V1"
+        private val IMAGE_EXTENSIONS = setOf("jpg", "jpeg", "png", "gif", "webp", "bmp")
         private val FILE_MAGIC = "ENC1".toByteArray(Charsets.US_ASCII)
         private val BACKUP_MAGIC = "MBK1".toByteArray(Charsets.US_ASCII)
     }

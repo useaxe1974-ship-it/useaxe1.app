@@ -61,6 +61,7 @@ class _DocumentsHomeState extends State<DocumentsHome> {
   bool _unlocked = false;
   bool _setupPassword = false;
   bool _working = false;
+  String _expiryCalendar = 'gregorian';
   String? _editingId;
   Map<String, dynamic>? _pendingPdf;
   String? _startupError;
@@ -134,42 +135,51 @@ class _DocumentsHomeState extends State<DocumentsHome> {
     }
   }
 
-  Future<void> _chooseDate() async {
-    final now = DateTime.now();
-    final initial = _parseDate(_dateController.text) ?? now;
-    final selected = await showDatePicker(
-      context: context,
-      initialDate: initial,
-      firstDate: DateTime(1900),
-      lastDate: DateTime(2200),
-      helpText: 'اختر تاريخ الانتهاء',
-      cancelText: 'إلغاء',
-      confirmText: 'اختيار',
-    );
-    if (selected != null) {
-      _dateController.text =
-          '${selected.day.toString().padLeft(2, '0')}/${selected.month.toString().padLeft(2, '0')}/${selected.year}';
+  DateTime? _parseDate(String value, String calendar) {
+    var normalized = value.trim();
+    for (var digit = 0; digit < 10; digit++) {
+      normalized = normalized
+          .replaceAll(String.fromCharCode(0x0660 + digit), '$digit')
+          .replaceAll(String.fromCharCode(0x06F0 + digit), '$digit');
     }
-  }
-
-  DateTime? _parseDate(String value) {
-    final pieces = value.split('/');
+    final pieces = normalized.split(RegExp(r'[/.\-]')).map((piece) => piece.trim()).toList();
     if (pieces.length != 3) return null;
     final day = int.tryParse(pieces[0]);
     final month = int.tryParse(pieces[1]);
     final year = int.tryParse(pieces[2]);
-    if (day == null || month == null || year == null) return null;
-    return DateTime(year, month, day);
+    if (day == null || month == null || year == null || year < 1 || year > 9999) {
+      return null;
+    }
+
+    if (calendar == 'hijri') {
+      if (month < 1 || month > 12) return null;
+      final isLeapYear = (11 * year + 14) % 30 < 11;
+      final daysInMonth = month.isOdd || (month == 12 && isLeapYear) ? 30 : 29;
+      if (day < 1 || day > daysInMonth) return null;
+      final julianDay = day +
+          (59 * (month - 1) + 1) ~/ 2 +
+          (year - 1) * 354 +
+          (3 + 11 * year) ~/ 30 +
+          1948439;
+      return DateTime.utc(1970).add(Duration(days: julianDay - 2440588));
+    }
+
+    if (month < 1 || month > 12 || day < 1 || day > 31) return null;
+    final date = DateTime.utc(year, month, day);
+    if (date.year != year || date.month != month || date.day != day) return null;
+    return date;
   }
 
-  int? _daysUntilExpiry(String value) {
-    final expiry = _parseDate(value);
+  int? _daysUntilExpiry(String value, String calendar) {
+    final expiry = _parseDate(value, calendar);
     if (expiry == null) return null;
     final now = DateTime.now();
     final today = DateTime.utc(now.year, now.month, now.day);
     final expiryDate = DateTime.utc(expiry.year, expiry.month, expiry.day);
     return expiryDate.difference(today).inDays;
   }
+
+  String _calendarLabel(Object? calendar) => calendar == 'hijri' ? 'هجري' : 'ميلادي';
 
   Future<void> _pickPdf() async {
     try {
@@ -185,7 +195,11 @@ class _DocumentsHomeState extends State<DocumentsHome> {
     final name = _nameController.text.trim();
     final expiry = _dateController.text.trim();
     if (name.isEmpty || expiry.isEmpty) {
-      _showMessage(name.isEmpty ? 'اكتب اسم المستند.' : 'اختر تاريخ الانتهاء.');
+      _showMessage(name.isEmpty ? 'اكتب اسم المستند.' : 'اكتب تاريخ الانتهاء.');
+      return;
+    }
+    if (_parseDate(expiry, _expiryCalendar) == null) {
+      _showMessage('أدخل تاريخًا صحيحًا بصيغة يوم/شهر/سنة.');
       return;
     }
     final existingIndex = _records.indexWhere((item) => item['id'] == _editingId);
@@ -194,6 +208,7 @@ class _DocumentsHomeState extends State<DocumentsHome> {
       'id': _editingId ?? DateTime.now().microsecondsSinceEpoch.toString(),
       'name': name,
       'expiry': expiry,
+      'expiryCalendar': _expiryCalendar,
       'pdfName': _pendingPdf?['pdfName'] ?? oldRecord?['pdfName'],
       'pdfLabel': _pendingPdf?['displayName'] ?? oldRecord?['pdfLabel'],
     };
@@ -223,6 +238,7 @@ class _DocumentsHomeState extends State<DocumentsHome> {
       _editingId = record['id'] as String;
       _nameController.text = record['name'] as String;
       _dateController.text = record['expiry'] as String;
+      _expiryCalendar = record['expiryCalendar'] == 'hijri' ? 'hijri' : 'gregorian';
       _pendingPdf = null;
     });
   }
@@ -277,6 +293,7 @@ class _DocumentsHomeState extends State<DocumentsHome> {
   void _clearForm() {
     _editingId = null;
     _pendingPdf = null;
+    _expiryCalendar = 'gregorian';
     _nameController.clear();
     _dateController.clear();
   }
@@ -439,13 +456,25 @@ class _DocumentsHomeState extends State<DocumentsHome> {
             decoration: const InputDecoration(labelText: 'اسم المستند'),
           ),
           const SizedBox(height: 12),
+          DropdownButtonFormField<String>(
+            value: _expiryCalendar,
+            decoration: const InputDecoration(labelText: 'نوع التاريخ'),
+            items: const [
+              DropdownMenuItem(value: 'gregorian', child: Text('ميلادي')),
+              DropdownMenuItem(value: 'hijri', child: Text('هجري')),
+            ],
+            onChanged: (value) {
+              if (value != null) setState(() => _expiryCalendar = value);
+            },
+          ),
+          const SizedBox(height: 12),
           TextField(
             controller: _dateController,
-            readOnly: true,
-            onTap: _chooseDate,
+            keyboardType: TextInputType.datetime,
+            textInputAction: TextInputAction.next,
             decoration: const InputDecoration(
               labelText: 'تاريخ الانتهاء',
-              suffixIcon: Icon(Icons.calendar_month),
+              hintText: 'يوم/شهر/سنة',
             ),
           ),
           const SizedBox(height: 12),
@@ -504,7 +533,8 @@ class _DocumentsHomeState extends State<DocumentsHome> {
 
   Widget _recordCard(Map<String, dynamic> record) {
     final hasPdf = record['pdfName'] != null;
-    final daysLeft = _daysUntilExpiry(record['expiry'] as String);
+    final calendar = record['expiryCalendar'] == 'hijri' ? 'hijri' : 'gregorian';
+    final daysLeft = _daysUntilExpiry(record['expiry'] as String, calendar);
     return Card(
       color: Colors.white,
       elevation: 0,
@@ -519,7 +549,7 @@ class _DocumentsHomeState extends State<DocumentsHome> {
           children: [
             Text(record['name'] as String, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 17)),
             const SizedBox(height: 5),
-            Text('تاريخ الانتهاء: ${record['expiry']}'),
+            Text('تاريخ الانتهاء (${_calendarLabel(calendar)}): ${record['expiry']}'),
             if (daysLeft != null) ...[
               const SizedBox(height: 3),
               Text(

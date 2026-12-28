@@ -25,6 +25,11 @@
             android:exported="false"
             android:label="عرض المستند"
             android:theme="@style/NormalTheme" />
+        <activity
+            android:name=".ImageViewerActivity"
+            android:exported="false"
+            android:label="عرض الصورة"
+            android:theme="@style/NormalTheme" />
         <provider
             android:name=".PdfProvider"
             android:authorities="${applicationId}.files"
